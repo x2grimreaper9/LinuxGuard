@@ -1,0 +1,80 @@
+
+{% extends "base.html" %}
+
+{% block page_title %}Security Overview{% endblock %}
+
+{% block content %}
+
+<section class="overview">
+    <h3>Dashboard Overview</h3>
+    <p>Monitor your Linux system's security activity.</p>
+</section>
+
+<!-- Statistics -->
+<section class="stats-grid">
+
+    <div class="stat-card">
+        <p class="stat-label">Total Events</p>
+        <h2>{{ total_events }}</h2>
+        <span>Recorded in database</span>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">High Severity</p>
+        <h2>{{ high_events }}</h2>
+        <span>Events requiring attention</span>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Recent Collection</p>
+        <h2>{{ recent_events|length }}</h2>
+        <span>Latest events displayed</span>
+    </div>
+
+</section>
+
+<!-- Recent Events -->
+<section class="events-section">
+
+    <div class="section-header">
+        <h3>Recent Security Events</h3>
+        <span>Latest 10 records</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Source</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for event in recent_events %}
+                <tr>
+                    <td>{{ event.source }}</td>
+                    <td>{{ event.category }}</td>
+                    <td>
+                        <span class="severity {{ event.severity }}">
+                            {{ event.severity }}
+                        </span>
+                    </td>
+                    <td class="event-message">
+                        {{ event.message }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4">No events recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

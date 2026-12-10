@@ -1,0 +1,82 @@
+
+{% extends "base.html" %}
+
+{% block page_title %}Security Events{% endblock %}
+
+{% block content %}
+
+<section class="overview">
+    <h3>Security Event Monitor</h3>
+    <p>Search, filter and investigate recorded Linux system events.</p>
+</section>
+
+<section class="events-section">
+
+    <div class="section-header">
+        <h3>Event History</h3>
+        <span>{{ events|length }} records displayed</span>
+    </div>
+
+    <!-- Search and Filter -->
+    <form method="GET" action="{{ url_for('security_events') }}"
+          class="event-filters">
+
+        <input
+            type="text"
+            name="search"
+            placeholder="Search source, category or message..."
+            value="{{ search }}"
+        >
+
+        <select name="severity">
+            <option value="">All Severities</option>
+            <option value="info" {% if severity == 'info' %}selected{% endif %}>Info</option>
+            <option value="medium" {% if severity == 'medium' %}selected{% endif %}>Medium</option>
+            <option value="high" {% if severity == 'high' %}selected{% endif %}>High</option>
+            <option value="critical" {% if severity == 'critical' %}selected{% endif %}>Critical</option>
+        </select>
+
+        <button type="submit">Apply Filters</button>
+
+        <a href="{{ url_for('security_events') }}">Clear</a>
+
+    </form>
+
+    <!-- Events Table -->
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Source</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for event in events %}
+                <tr>
+                    <td>{{ event.timestamp }}</td>
+                    <td>{{ event.source }}</td>
+                    <td>{{ event.category }}</td>
+                    <td>
+                        <span class="severity {{ event.severity }}">
+                            {{ event.severity }}
+                        </span>
+                    </td>
+                    <td class="event-message">{{ event.message }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">No matching events found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

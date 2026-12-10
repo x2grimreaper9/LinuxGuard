@@ -1,0 +1,78 @@
+
+{% extends "base.html" %}
+
+{% block page_title %}Security Alerts{% endblock %}
+
+{% block content %}
+
+<section class="overview">
+    <h3>Security Alert Center</h3>
+    <p>Review events that require security attention.</p>
+</section>
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+        <p class="stat-label">Total Alerts</p>
+        <h2>{{ alerts|length }}</h2>
+        <span>Medium, high and critical events</span>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">High Severity</p>
+        <h2>{{ alerts|selectattr('severity', 'equalto', 'high')|list|length }}</h2>
+        <span>High severity events</span>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Medium Severity</p>
+        <h2>{{ alerts|selectattr('severity', 'equalto', 'medium')|list|length }}</h2>
+        <span>Medium severity events</span>
+    </div>
+
+</section>
+
+<section class="events-section">
+
+    <div class="section-header">
+        <h3>Detected Alerts</h3>
+        <span>Latest 200 records</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Source</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Message</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for alert in alerts %}
+                <tr>
+                    <td>{{ alert.timestamp }}</td>
+                    <td>{{ alert.source }}</td>
+                    <td>{{ alert.category }}</td>
+                    <td>
+                        <span class="severity {{ alert.severity }}">
+                            {{ alert.severity }}
+                        </span>
+                    </td>
+                    <td class="event-message">{{ alert.message }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5">No security alerts detected.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

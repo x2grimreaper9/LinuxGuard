@@ -1,0 +1,71 @@
+
+{% extends "base.html" %}
+
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+
+<section class="overview">
+    <h3>ARGUS Configuration</h3>
+    <p>View the current monitoring and storage configuration.</p>
+</section>
+
+<section class="stats-grid">
+
+    <div class="stat-card">
+        <p class="stat-label">Collector Mode</p>
+        <h2>On-demand</h2>
+        <span>Collection runs when the overview is loaded.</span>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Collection Limit</p>
+        <h2>100</h2>
+        <span>Journal events per collection cycle.</span>
+    </div>
+
+    <div class="stat-card">
+        <p class="stat-label">Storage</p>
+        <h2>SQLite</h2>
+        <span>Events stored locally in the ARGUS database.</span>
+    </div>
+
+</section>
+
+<section class="events-section">
+
+    <div class="section-header">
+        <h3>System Information</h3>
+        <span>Current configuration</span>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <tbody>
+                <tr>
+                    <td>Application</td>
+                    <td>ARGUS</td>
+                </tr>
+                <tr>
+                    <td>Monitoring Source</td>
+                    <td>Linux system journal</td>
+                </tr>
+                <tr>
+                    <td>Event Processing</td>
+                    <td>Local classification engine</td>
+                </tr>
+                <tr>
+                    <td>Database</td>
+                    <td>argus.db</td>
+                </tr>
+                <tr>
+                    <td>Deployment</td>
+                    <td>Local Ubuntu environment</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+{% endblock %}

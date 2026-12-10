@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARGUS | Linux Security Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="dashboard">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <img
+                    src="{{ url_for('static', filename='images/argus-logo.png') }}"
+                    alt="Argus Logo"
+                    class="brand-icon"
+                >
+                <div class="brand-text">
+                    <h1>ARGUS</h1>
+                    <p>LINUX SECURITY MONITOR</p>
+                </div>
+            </div>
+
+            <p class="sidebar-label">MENU</p>
+
+            <nav>
+                <a href="{{ url_for('home') }}"
+                   class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">
+                    Overview
+                </a>
+
+                <a href="{{ url_for('security_events') }}"
+                   class="nav-link {% if request.endpoint == 'security_events' %}active{% endif %}">
+                    Security Events
+                </a>
+
+                <a href="{{ url_for('alerts') }}"
+                   class="nav-link {% if request.endpoint == 'alerts' %}active{% endif %}">
+                    Alerts
+                </a>
+
+                <a href="{{ url_for('system_audit') }}"
+                   class="nav-link {% if request.endpoint == 'system_audit' %}active{% endif %}">
+                    System Audit
+                </a>
+
+                <a href="{{ url_for('settings') }}"
+                   class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}">
+                    Settings
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                WATCH. DETECT. PROTECT.
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <h2>{% block page_title %}Security Overview{% endblock %}</h2>
+                <span class="system-status">Local Collector</span>
+            </header>
+
+            {% block content %}{% endblock %}
+
+        </main>
+    </div>
+</body>
+</html>
