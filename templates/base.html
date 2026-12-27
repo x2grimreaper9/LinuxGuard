@@ -62,7 +62,13 @@
 
             <header class="topbar">
                 <h2>{% block page_title %}Security Overview{% endblock %}</h2>
-                <span class="system-status">Local Collector</span>
+                <span class="system-status">
+                      {% if collector_running %}
+                 <span class="status-dot running"></span> Collector Running
+                      {% else %}
+                 <span class="status-dot stopped"></span> Collector Stopped
+                      {% endif %}
+                </span>
             </header>
 
             {% block content %}{% endblock %}

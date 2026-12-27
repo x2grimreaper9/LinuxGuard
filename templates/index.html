@@ -9,7 +9,12 @@
     <h3>Dashboard Overview</h3>
     <p>Monitor your Linux system's security activity.</p>
 </section>
-
+{% if collection_error %}
+<div class="alert warning">
+    Journal collection failed: {{ collection_error }}
+    Previously stored events are still displayed.
+</div>
+{% endif %}
 <!-- Statistics -->
 <section class="stats-grid">
 

@@ -1,43 +1,63 @@
-from datetime import datetime, timezone
+
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from flask import Flask, render_template, request
-from monitor import collect_and_store
+from flask import Flask, render_template, request, flash
 from database import get_connection
 from system_audit import run_system_audit
 
 app = Flask(__name__)
+@app.context_processor
+def inject_collector_status():
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT collector_heartbeat FROM collector_state WHERE id = 1"
+        ).fetchone()
+
+    collector_running = False
+
+    if row and row["collector_heartbeat"]:
+        try:
+            heartbeat = datetime.strptime(
+                row["collector_heartbeat"],
+                "%Y-%m-%d %H:%M:%S"
+            ).replace(tzinfo=timezone.utc)
+
+            collector_running = (
+                datetime.now(timezone.utc) - heartbeat
+                <= timedelta(seconds=90)
+            )
+        except ValueError:
+            collector_running = False
+
+    return {"collector_running": collector_running}
 
 
 @app.route("/")
 def home():
-    collect_and_store(100)
 
-    connection = get_connection()
+    with get_connection() as connection:
+        total_events = connection.execute(
+            "SELECT COUNT(*) FROM events"
+        ).fetchone()[0]
 
-    total_events = connection.execute(
-        "SELECT COUNT(*) FROM events"
-    ).fetchone()[0]
+        high_events = connection.execute(
+            "SELECT COUNT(*) FROM events WHERE severity = 'high'"
+        ).fetchone()[0]
 
-    high_events = connection.execute(
-        "SELECT COUNT(*) FROM events WHERE severity = 'high'"
-    ).fetchone()[0]
-
-    recent_events = connection.execute(
-        """
-        SELECT timestamp, source, message, category, severity
-        FROM events
-        ORDER BY id DESC
-        LIMIT 10
-        """
-    ).fetchall()
-
-    connection.close()
+        recent_events = connection.execute(
+            """
+            SELECT timestamp, source, message, category, severity
+            FROM events
+            ORDER BY id DESC
+            LIMIT 10
+            """
+        ).fetchall()
 
     return render_template(
         "index.html",
         total_events=total_events,
         high_events=high_events,
-        recent_events=recent_events
+        recent_events=recent_events,
     )
 
 
@@ -46,36 +66,35 @@ def security_events():
     search = request.args.get("search", "").strip()
     severity = request.args.get("severity", "").strip().lower()
 
-    connection = get_connection()
-
-    query = """
-        SELECT timestamp, source, message, category, severity
-        FROM events
-        WHERE 1=1
-    """
-
-    parameters = []
-
-    if search:
-        query += """
-            AND (
-                source LIKE ?
-                OR message LIKE ?
-                OR category LIKE ?
-            )
+    with get_connection() as connection:
+        query = """
+            SELECT timestamp, source, message, category, severity
+            FROM events
+            WHERE 1=1
         """
-        term = f"%{search}%"
-        parameters.extend([term, term, term])
 
-    if severity in ["info", "medium", "high", "critical"]:
-        query += " AND severity = ?"
-        parameters.append(severity)
+        parameters = []
 
-    query += " ORDER BY id DESC LIMIT 200"
+        if search:
+            query += """
+                AND (
+                    source LIKE ?
+                    OR message LIKE ?
+                    OR category LIKE ?
+                )
+            """
+            term = f"%{search}%"
+            parameters.extend([term, term, term])
 
-    events = connection.execute(
-        query, parameters
-    ).fetchall()
+        if severity in ["info", "medium", "high", "critical"]:
+            query += " AND severity = ?"
+            parameters.append(severity)
+
+        query += " ORDER BY id DESC LIMIT 200"
+
+        events = connection.execute(
+            query, parameters
+        ).fetchall()
 
     events = [
         {
@@ -88,8 +107,6 @@ def security_events():
         for event in events
     ]
 
-    connection.close()
-
     return render_template(
         "security_events.html",
         events=events,
@@ -100,15 +117,14 @@ def security_events():
 
 @app.route("/alerts")
 def alerts():
-    connection = get_connection()
-
-    alerts = connection.execute("""
-        SELECT timestamp, source, message, category, severity
-        FROM events
-        WHERE severity IN ('medium', 'high', 'critical')
-        ORDER BY id DESC
-        LIMIT 200
-    """).fetchall()
+    with get_connection() as connection:
+        alerts = connection.execute("""
+            SELECT timestamp, source, message, category, severity
+            FROM events
+            WHERE severity IN ('medium', 'high', 'critical')
+            ORDER BY id DESC
+            LIMIT 200
+        """).fetchall()
 
     alerts = [
         {
@@ -120,8 +136,6 @@ def alerts():
         }
         for alert in alerts
     ]
-
-    connection.close()
 
     return render_template("alerts.html", alerts=alerts)
 
