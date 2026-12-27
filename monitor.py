@@ -5,7 +5,8 @@ from database import (
     initialize_collector_state,
     save_events_and_update_cursor,
     update_collection_success,
-    get_connection
+    get_connection,
+    get_app_settings
 )
 
 
@@ -30,12 +31,30 @@ def collect_new_events(limit=100):
         update_collection_success()
         return []
 
+    settings = get_app_settings()
+    enabled_categories = settings["enabled_categories"].split(",")
+
     for event in events:
         classification = classify_event(event)
         event.update(classification)
 
     new_cursor = events[-1]["cursor"]
 
-    save_events_and_update_cursor(events, new_cursor)
+    filtered_events = [
+        event for event in events
+        if event["category"] in enabled_categories
+    ]
 
-    return events
+    if filtered_events:
+        save_events_and_update_cursor(filtered_events, new_cursor)
+    else:
+        with get_connection() as connection:
+            connection.execute("""
+                UPDATE collector_state
+                SET last_cursor = ?,
+                    last_successful_collection = datetime('now'),
+                    last_error = NULL
+                WHERE id = 1
+            """, (new_cursor,))
+
+    return filtered_events

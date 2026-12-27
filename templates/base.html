@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
-<body>
+<body data-theme="{{ current_theme }}">
     <div class="dashboard">
 
         <aside class="sidebar">
@@ -70,6 +70,16 @@
                       {% endif %}
                 </span>
             </header>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
 
             {% block content %}{% endblock %}
 

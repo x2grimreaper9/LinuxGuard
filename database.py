@@ -37,6 +37,60 @@ def initialize_database():
             )
         """)
 
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS app_settings (
+                setting_key TEXT PRIMARY KEY,
+                setting_value TEXT NOT NULL
+            )
+        """)
+
+        defaults = {
+            "collector_interval": "30",
+            "batch_limit": "100",
+            "theme": "dark",
+            "enabled_categories": (
+                "critical_system_event,failed_authentication,"
+                "apparmor_denial,privilege_activity,"
+                "user_session,system_activity"
+            )
+        }
+
+        for key, value in defaults.items():
+            connection.execute("""
+                INSERT OR IGNORE INTO app_settings
+                (setting_key, setting_value)
+                VALUES (?, ?)
+            """, (key, value))
+
+def get_app_settings():
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT setting_key, setting_value FROM app_settings"
+        ).fetchall()
+
+    return {row["setting_key"]: row["setting_value"] for row in rows}
+
+
+def update_app_setting(key, value):
+    with get_connection() as connection:
+        connection.execute("""
+            INSERT INTO app_settings (setting_key, setting_value)
+            VALUES (?, ?)
+            ON CONFLICT(setting_key)
+            DO UPDATE SET setting_value = excluded.setting_value
+        """, (key, str(value)))
+
+
+def update_app_settings(settings):
+    with get_connection() as connection:
+        for key, value in settings.items():
+            connection.execute("""
+                INSERT INTO app_settings (setting_key, setting_value)
+                VALUES (?, ?)
+                ON CONFLICT(setting_key)
+                DO UPDATE SET setting_value = excluded.setting_value
+            """, (key, str(value)))
+
 
 def save_events(events):
     with get_connection() as connection:

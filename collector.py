@@ -4,23 +4,25 @@ from database import (
     initialize_collector_state,
     update_collector_heartbeat,
     clear_collector_heartbeat,
-    update_collection_error
+    update_collection_error,
+    get_app_settings
 )
 
-INTERVAL = 30
-BATCH_LIMIT = 100
 
 
 def main():
     initialize_collector_state()
+    settings = get_app_settings()
+    interval = int(settings["collector_interval"])
+    batch_limit = int(settings["batch_limit"])
 
     print("ARGUS Background Collector started.")
-    print(f"Collection interval: {INTERVAL} seconds")
+    print(f"Collection interval: {interval} seconds")
 
     try:
         while True:
             try:
-                events = collect_new_events(BATCH_LIMIT)
+                events = collect_new_events(batch_limit)
                 print(f"Collected {len(events)} events.")
 
             except Exception as error:
@@ -28,7 +30,7 @@ def main():
                 print(f"Collection failed: {error}")
             finally:
                 update_collector_heartbeat()
-                time.sleep(INTERVAL)
+                time.sleep(interval)
 
     except KeyboardInterrupt:
         print("\nARGUS Background Collector stopped.")

@@ -1,11 +1,22 @@
 
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-from flask import Flask, render_template, request, flash
-from database import get_connection
+from flask import Flask, render_template, request, redirect, url_for, flash
+from database import (
+    get_connection,
+    get_app_settings,
+    update_app_settings,
+    initialize_database
+)
 from system_audit import run_system_audit
 
+import os
+
 app = Flask(__name__)
+app.secret_key = os.environ.get("ARGUS_SECRET_KEY", "argus-local-development-key")
+initialize_database()
+
+
 @app.context_processor
 def inject_collector_status():
     with get_connection() as connection:
@@ -29,7 +40,12 @@ def inject_collector_status():
         except ValueError:
             collector_running = False
 
-    return {"collector_running": collector_running}
+    settings = get_app_settings()
+
+    return {
+        "collector_running": collector_running,
+        "current_theme": settings.get("theme", "dark")
+}
 
 
 @app.route("/")
@@ -150,9 +166,53 @@ def system_audit():
     )
 
 
-@app.route("/settings")
+@app.route("/settings", methods=["GET", "POST"])
 def settings():
-    return render_template("settings.html")
+    if request.method == "POST":
+        interval = request.form.get("collector_interval", type=int)
+        batch_limit = request.form.get("batch_limit", type=int)
+        theme = request.form.get("theme", "").strip().lower()
+
+        if interval is None or not 5 <= interval <= 300:
+            flash("Collection interval must be between 5 and 300 seconds.", "error")
+        elif batch_limit is None or not 10 <= batch_limit <= 1000:
+            flash("Batch limit must be between 10 and 1000.", "error")
+        elif theme not in ["dark", "light"]:
+            flash("Invalid theme selected.", "error")
+        else:
+            categories = [
+                "critical_system_event",
+                "failed_authentication",
+                "apparmor_denial",
+                "privilege_activity",
+                "user_session",
+                "system_activity"
+            ]
+
+            enabled = [
+                category for category in categories
+                if request.form.get(f"category_{category}") == "on"
+            ]
+
+            if not enabled:
+                flash("Enable at least one event detection category.", "error")
+                return redirect(url_for("settings"))
+
+            update_app_settings({
+                "collector_interval": interval,
+                "batch_limit": batch_limit,
+                "theme": theme,
+                "enabled_categories": ",".join(enabled)
+            })
+
+            flash("Settings saved successfully.", "success")
+
+        return redirect(url_for("settings"))
+
+    settings = get_app_settings()
+    settings["enabled_categories"] = settings["enabled_categories"].split(",")
+
+    return render_template("settings.html", settings=settings)
 
 
 if __name__ == "__main__":
