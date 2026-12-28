@@ -48,6 +48,7 @@ def initialize_database():
             "collector_interval": "30",
             "batch_limit": "100",
             "theme": "dark",
+            "timezone": "Asia/Kolkata",
             "enabled_categories": (
                 "critical_system_event,failed_authentication,"
                 "apparmor_denial,privilege_activity,"

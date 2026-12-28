@@ -1,4 +1,4 @@
-from journal_reader import read_events_after_cursor
+from journal_reader import read_events_after_cursor, read_latest_events
 from event_classifier import classify_event
 from database import (
     initialize_database,
@@ -21,11 +21,10 @@ def collect_new_events(limit=100):
 
     cursor = state["last_cursor"]
 
-    if not cursor:
-        update_collection_success()
-        return []
-
-    events = read_events_after_cursor(cursor, limit)
+    if cursor:
+        events = read_events_after_cursor(cursor, limit)
+    else:
+        events = read_latest_events(limit)
 
     if not events:
         update_collection_success()

@@ -1,4 +1,4 @@
-
+from flask_wtf.csrf import CSRFProtect
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from flask import Flask, render_template, request, redirect, url_for, flash
@@ -6,15 +6,18 @@ from database import (
     get_connection,
     get_app_settings,
     update_app_settings,
-    initialize_database
+    initialize_database,
+    initialize_collector_state
 )
 from system_audit import run_system_audit
 
 import os
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("ARGUS_SECRET_KEY", "argus-local-development-key")
+csrf = CSRFProtect(app)
+app.secret_key = os.environ.get("ARGUS_SECRET_KEY") or os.urandom(32)
 initialize_database()
+initialize_collector_state()
 
 
 @app.context_processor
@@ -112,13 +115,15 @@ def security_events():
             query, parameters
         ).fetchall()
 
+    display_timezone = ZoneInfo(get_app_settings().get("timezone", "Asia/Kolkata"))
+
     events = [
         {
             **dict(event),
             "timestamp": datetime.fromtimestamp(
                 int(event["timestamp"]) / 1_000_000,
                 tz=timezone.utc
-            ).astimezone(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %H:%M:%S")
+            ).astimezone(display_timezone).strftime("%d %b %Y, %H:%M:%S")
         }
         for event in events
     ]
@@ -142,13 +147,15 @@ def alerts():
             LIMIT 200
         """).fetchall()
 
+    display_timezone = ZoneInfo(get_app_settings().get("timezone", "Asia/Kolkata"))
+
     alerts = [
         {
             **dict(alert),
             "timestamp": datetime.fromtimestamp(
                 int(alert["timestamp"]) / 1_000_000,
                 tz=timezone.utc
-            ).astimezone(ZoneInfo("Asia/Kolkata")).strftime("%d %b %Y, %H:%M:%S")
+            ).astimezone(display_timezone).strftime("%d %b %Y, %H:%M:%S")
         }
         for alert in alerts
     ]
@@ -172,6 +179,13 @@ def settings():
         interval = request.form.get("collector_interval", type=int)
         batch_limit = request.form.get("batch_limit", type=int)
         theme = request.form.get("theme", "").strip().lower()
+        timezone_name = request.form.get("timezone", "").strip()
+
+        try:
+            ZoneInfo(timezone_name)
+            valid_timezone = True
+        except (KeyError, ValueError):
+            valid_timezone = False
 
         if interval is None or not 5 <= interval <= 300:
             flash("Collection interval must be between 5 and 300 seconds.", "error")
@@ -179,6 +193,8 @@ def settings():
             flash("Batch limit must be between 10 and 1000.", "error")
         elif theme not in ["dark", "light"]:
             flash("Invalid theme selected.", "error")
+        elif not valid_timezone:
+            flash("Invalid timezone selected.", "error")
         else:
             categories = [
                 "critical_system_event",
@@ -202,6 +218,7 @@ def settings():
                 "collector_interval": interval,
                 "batch_limit": batch_limit,
                 "theme": theme,
+                "timezone": timezone_name,
                 "enabled_categories": ",".join(enabled)
             })
 
@@ -216,4 +233,4 @@ def settings():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
